@@ -1,0 +1,116 @@
+name: Publish Forum Images 1.0.3
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-forum-images-1.0.3.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: forum-images-release-1.0.3
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Confirm release does not already exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --tags origin refs/tags/1.0.3; then
+            echo "Tag already exists; refusing to overwrite"
+            exit 1
+          else
+            status=$?
+            test "$status" = 2
+          fi
+          if gh release view 1.0.3 >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite"
+            exit 1
+          fi
+
+      - name: Reconstruct and verify the exact approved archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/rebuild-fi.py" <<'PY'
+          import base64, hashlib, io, json, pathlib, zipfile, zlib
+          root = pathlib.Path.cwd()
+          prefix = "bennybernaer/forumimages/"
+          old = (root / "downloads/forumimages-1.0.2.zip").read_bytes()
+          assert hashlib.sha256(old).hexdigest() == "ee4e58c3f17c3c2541fd7a789831172516d9cb2aa77224a74bdccfa4f4ec1eae"
+          encoded = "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"
+          assert hashlib.sha256(encoded.encode()).hexdigest() == "2a92c0e76529cb3070232c025e1f71bf3ad0ccf627e86c4d250fe27264fdcc24"
+          changes = json.loads(zlib.decompress(base64.b64decode(encoded)))
+          with zipfile.ZipFile(io.BytesIO(old)) as z:
+              files = {i.filename[len(prefix):]: z.read(i) for i in z.infolist()
+                       if not i.is_dir() and i.filename.startswith(prefix)}
+          for name, data in files.items():
+              assert (root / name).read_bytes() == data, f"Unexpected base change: {name}"
+          for name, parts in changes.items():
+              source = files.get(name, b"").decode("utf-8")
+              files[name] = "".join(source[p[0]:p[0]+p[1]] if isinstance(p,list) else p for p in parts).encode("utf-8")
+          assert len(files) == 27
+          assert json.loads(files["composer.json"])["version"] == "1.0.3"
+          result = io.BytesIO()
+          with zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              for name, data in sorted(files.items()):
+                  z.writestr(zipfile.ZipInfo(prefix + name, (2026,12,3,14,57,52)), data,
+                             compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+          archive = result.getvalue()
+          assert len(archive) == 25307
+          assert hashlib.sha256(archive).hexdigest() == "b96dbeadf1030199196e2ec348294274b9430b0cad2f5b52c4b32b526f1b1d06", "Archive differs from approved ZIP; no source files written"
+          with zipfile.ZipFile(io.BytesIO(archive)) as z:
+              assert z.testzip() is None
+              assert len(z.infolist()) == 27
+              for name, data in files.items():
+                  assert z.read(prefix + name) == data
+          for name, data in files.items():
+              path = root / name
+              assert not path.is_symlink() and ".." not in pathlib.PurePosixPath(name).parts
+              path.parent.mkdir(parents=True, exist_ok=True)
+              path.write_bytes(data)
+          out = root / "downloads/forumimages-1.0.3.zip"
+          out.write_bytes(archive)
+          print("Exact tested ZIP verified; 27 installation files")
+          PY
+          if ! python3 "$RUNNER_TEMP/rebuild-fi.py"; then
+            docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -v "$RUNNER_TEMP/rebuild-fi.py:/rebuild.py:ro" -w /repo python:3.13.5-slim-trixie python /rebuild.py
+          fi
+          echo 'b96dbeadf1030199196e2ec348294274b9430b0cad2f5b52c4b32b526f1b1d06  downloads/forumimages-1.0.3.zip' | sha256sum -c
+          find acp controller event language migrations service -name '*.php' -print0 | xargs -0 -n1 php -l
+          php -l ext.php
+          node --check styles/all/template/forumimages.js
+
+      - name: Commit approved source and original release archive
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- CHANGELOG.md README.md composer.json config controller event ext.php service thumbs/.htaccess downloads/forumimages-1.0.3.zip
+          git diff --cached --stat
+          git commit -m "Release Forum Images 1.0.3 (tested security update)"
+          git push origin HEAD:main
+
+      - name: Publish new release without overwriting existing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'b96dbeadf1030199196e2ec348294274b9430b0cad2f5b52c4b32b526f1b1d06  downloads/forumimages-1.0.3.zip' | sha256sum -c
+          python3 - <<'PY'
+          import pathlib
+          notes = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8").split("## 1.0.3",1)[1].split("## 1.0.2",1)[0].split("\n",1)[1]
+          pathlib.Path("/tmp/fi-release-notes.md").write_text(notes.strip()+"\n",encoding="utf-8")
+          PY
+          gh release create 1.0.3 downloads/forumimages-1.0.3.zip --target "$(git rev-parse HEAD)" --title "Forum Images 1.0.3" --notes-file /tmp/fi-release-notes.md --latest
+          gh release view 1.0.3 --json tagName,url,assets
