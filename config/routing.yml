@@ -1,0 +1,5 @@
+bennybernaer_forumimages_image:
+    path: /forumimages/image/{id}
+    defaults: { _controller: bennybernaer.forumimages.image_controller:display }
+    requirements: { id: '\d+' }
+    methods: [GET, HEAD]

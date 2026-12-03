@@ -5,10 +5,32 @@ services:
             - '@config'
             - '@dbal.conn'
             - '@template'
-            - '@auth'
             - '@controller.helper'
             - '@user'
             - '%core.root_path%'
             - '%core.php_ext%'
+            - '@bennybernaer.forumimages.image_access'
         tags:
             - { name: event.listener }
+
+    bennybernaer.forumimages.image_access:
+        class: bennybernaer\forumimages\service\image_access
+        arguments:
+            - '@config'
+            - '@auth'
+            - '@dbal.conn'
+            - '@user'
+            - '@cache'
+            - '@ext.manager'
+            - '@?bennybernaer.readotherstopics.shared.permission_evaluation'
+
+    bennybernaer.forumimages.image_controller:
+        class: bennybernaer\forumimages\controller\image_controller
+        public: true
+        arguments:
+            - '@config'
+            - '@dbal.conn'
+            - '@bennybernaer.forumimages.image_access'
+            - '@cache.driver'
+            - '@storage.controller.attachment'
+            - '%core.root_path%'

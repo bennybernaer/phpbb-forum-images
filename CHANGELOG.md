@@ -2,6 +2,29 @@
 
 All notable changes to **Forum Images** are documented here.
 
+## 1.0.3 — 2026-12-03
+
+### Security and privacy
+- Replaced public attachment thumbnail URLs with a permission-checked GET/HEAD image controller.
+- Recheck current topic, forum, attachment and download access before serving an image or cached thumbnail.
+- Respect the existing Read Others' Topics permission service when enabled, and fail closed if the service is unavailable.
+- Require forum listing and reading permissions and session-specific access to password-protected forums.
+- Exclude moved topics, inconsistent attachment/topic associations, excluded topics, unapproved content, orphaned attachments and private-message attachments.
+- Respect phpBB's allowed attachment extension groups and image-display preferences.
+- Validate local raster image types and restrict file access to the configured attachment storage directory.
+- Mark protected image responses private and no-store; add restrictive content headers.
+- Preserve phpBB secure-download checks and remote-storage support through the core attachment controller.
+- Block direct HTTP access to the legacy thumbnail directory on Apache and attempt to remove legacy generated files on enable.
+
+### Changed
+- Store bounded resized image data in phpBB's existing cache with a 24-hour expiry. No public image copies are created.
+- Preserve the existing carousel, templates, CSS, JavaScript and ACP settings.
+
+### Upgrade notes
+- Disable the extension before replacing its files; do not delete extension data.
+- Remove old generated thumbnails and verify direct access to the legacy directory is blocked. On servers that do not honour .htaccess, configure the equivalent HTTP access restriction.
+- No new database migration or configuration fields are required.
+
 ## 1.0.2 — 2026-11-08
 
 ### Changed
